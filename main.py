@@ -14,12 +14,22 @@ LINE = (
 )
 
 
+# Output contract: exactly 109 ASCII chars + one "\n" = 110 bytes, no more.
+# write_bytes with an explicit newline keeps the file byte-exact on every
+# platform (no newline translation, no trailing whitespace surprises).
+def write_entry(output_path: Path, text: str) -> None:
+    """Write the entry line to *output_path* as exact UTF-8 bytes."""
+    data = text.encode("utf-8")
+    assert data.endswith(b"\n") and b"\r" not in data, "entry must end with a single LF"
+    assert len(data) == 110, f"entry must be 110 bytes, got {len(data)}"
+    output_path.write_bytes(data)
+
+
 def main() -> None:
     os.umask(0o022)
     output_dir = Path("/output")
     output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / "entry.txt"
-    output_path.write_text(LINE + "\n", encoding="utf-8")
+    write_entry(output_dir / "entry.txt", LINE + "\n")
 
 
 if __name__ == "__main__":
